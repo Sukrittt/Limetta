@@ -1,10 +1,17 @@
 import { z } from "zod";
 import excel from "exceljs";
 
+import { getAuthSession } from "@/lib/auth";
 import { validation } from "@/lib/validators";
 
 export async function POST(req: Request) {
   try {
+    const session = await getAuthSession();
+
+    if (!session) {
+      return new Response("Unauthorized", { status: 401 });
+    }
+
     const workbook = new excel.Workbook();
     const worksheet = workbook.addWorksheet("Expense Entries");
 

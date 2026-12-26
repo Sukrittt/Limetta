@@ -4,7 +4,8 @@ import { TRPCError, initTRPC } from "@trpc/server";
 
 import { getAuthSession } from "@/lib/auth";
 
-export const createTRPCContext = () => {
+// `userId` is set by the server only: by the middleware below, or by tests.
+export const createTRPCContext = (): { userId?: string } => {
   return {};
 };
 
@@ -13,6 +14,11 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
   errorFormatter({ shape, error }) {
     return {
       ...shape,
+      // Database errors carry the query and its values; keep them in the logs.
+      message:
+        error.code === "INTERNAL_SERVER_ERROR"
+          ? "Something went wrong"
+          : shape.message,
       data: {
         ...shape.data,
         zodError:
@@ -25,10 +31,10 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
 export const createTRPCRouter = t.router;
 export const publicProcedure = t.procedure;
 
-const enforcedUserIsAuthed = t.middleware(async ({ next }) => {
-  const session = await getAuthSession();
+const enforcedUserIsAuthed = t.middleware(async ({ ctx, next }) => {
+  const userId = ctx.userId ?? (await getAuthSession())?.user.id;
 
-  if (!session) {
+  if (!userId) {
     throw new TRPCError({
       code: "UNAUTHORIZED",
       message: "User is not authenticated",
@@ -37,7 +43,7 @@ const enforcedUserIsAuthed = t.middleware(async ({ next }) => {
 
   return next({
     ctx: {
-      userId: session.user.id,
+      userId,
     },
   });
 });

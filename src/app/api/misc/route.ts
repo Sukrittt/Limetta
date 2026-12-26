@@ -18,14 +18,13 @@ export async function GET(req: Request) {
 
     const { page } = z
       .object({
-        page: z.string(),
+        page: z.coerce.number().int().min(1).max(1e6),
       })
       .parse({
         page: url.searchParams.get("page"),
       });
 
-    const offsetValue =
-      (parseFloat(page) - 1) * INFINITE_SCROLLING_PAGINATION_RESULTS;
+    const offsetValue = (page - 1) * INFINITE_SCROLLING_PAGINATION_RESULTS;
 
     const miscTransactions = await db
       .select()
@@ -33,7 +32,7 @@ export async function GET(req: Request) {
       .where(eq(miscellaneous.userId, session.user.id))
       .offset(offsetValue)
       .limit(INFINITE_SCROLLING_PAGINATION_RESULTS)
-      .orderBy(desc(miscellaneous.createdAt));
+      .orderBy(desc(miscellaneous.createdAt), desc(miscellaneous.id));
 
     return new Response(JSON.stringify(miscTransactions));
   } catch (error) {

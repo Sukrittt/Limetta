@@ -1,11 +1,10 @@
-import { eq } from "drizzle-orm";
+import { cache } from "react";
 import { Adapter } from "next-auth/adapters";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import GithubProvider from "next-auth/providers/github";
 import GoogleProvider from "next-auth/providers/google";
 
 import { db } from "@/db";
-import { users } from "@/db/schema";
 import { getServerSession, type NextAuthOptions } from "next-auth";
 
 function getGithubCredentials() {
@@ -68,26 +67,12 @@ export const authOptions: NextAuthOptions = {
 
       return session;
     },
-    async jwt({ token, user }) {
-      const [dbUser] = await db
-        .select()
-        .from(users)
-        .where(eq(users.email, token.email || ""))
-        .limit(1);
+    jwt({ token, user }) {
+      // `user` is only set at sign in. Reading the database on every request
+      // would take the public pages down with it.
+      if (user) token.id = user.id;
 
-      if (!dbUser) {
-        if (user) {
-          token.id = user?.id;
-        }
-        return token;
-      }
-
-      return {
-        id: dbUser.id,
-        name: dbUser.name,
-        email: dbUser.email,
-        picture: dbUser.image,
-      };
+      return token;
     },
     redirect() {
       return "/dashboard";
@@ -95,4 +80,5 @@ export const authOptions: NextAuthOptions = {
   },
 };
 
-export const getAuthSession = () => getServerSession(authOptions);
+// Cached per request while rendering.
+export const getAuthSession = cache(() => getServerSession(authOptions));

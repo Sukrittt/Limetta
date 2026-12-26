@@ -12,7 +12,7 @@ export const savingsRouter = createTRPCRouter({
       .from(savings)
       .where(eq(savings.userId, ctx.userId))
       .limit(INFINITE_SCROLLING_PAGINATION_RESULTS)
-      .orderBy(desc(savings.createdAt));
+      .orderBy(desc(savings.createdAt), desc(savings.id));
 
     return savingsEntries;
   }),

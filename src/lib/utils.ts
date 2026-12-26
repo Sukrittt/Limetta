@@ -7,25 +7,18 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export const getUpdatedBalance = (
-  initialBalance: number,
-  existingAmount: number,
-  updatedAmount: number,
-  updatedEntryType: "in" | "out",
-  existingEntryType: "in" | "out"
-) => {
-  if (updatedEntryType === existingEntryType) {
-    if (updatedEntryType === "in") {
-      return initialBalance - existingAmount + updatedAmount;
-    }
-    return initialBalance + existingAmount - updatedAmount;
-  } else {
-    if (existingEntryType === "in") {
-      return initialBalance - existingAmount - updatedAmount;
-    }
+// Entry dates are calendar days: the database stores them as `date` and they
+// travel as midnight UTC. Convert at the edge so the day never shifts with the
+// viewer's time zone.
+export const toEntryDate = (localDate: Date) =>
+  new Date(
+    Date.UTC(localDate.getFullYear(), localDate.getMonth(), localDate.getDate())
+  );
 
-    return initialBalance + existingAmount + updatedAmount;
-  }
+export const fromEntryDate = (entryDate: Date | string) => {
+  const date = new Date(entryDate);
+
+  return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
 };
 
 export const getInitialToAccount = (fromAccount: AccountType): AccountType => {
@@ -74,8 +67,8 @@ export const getTimeLeftInMonth = () => {
       return `${minutesLeft} minutes left`;
     }
     return `${hoursLeft} hours left`;
-  }else if(daysLeft === 1){
-     return `${daysLeft} day left`;
+  } else if (daysLeft === 1) {
+    return `${daysLeft} day left`;
   }
 
   return `${daysLeft} days left`;

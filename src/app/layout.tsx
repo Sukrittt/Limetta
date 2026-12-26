@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Montserrat } from "next/font/google";
 
 import "./styles/globals.css";
@@ -11,7 +11,6 @@ import { Toaster } from "@/components/ui/toaster";
 import { Providers } from "@/components/providers/providers";
 import { ThemeWrapper } from "@/components/themes/theme-wrapper";
 import { ThemeSwitcher } from "@/components/themes/theme-swticher";
-import { MountClientWrapper } from "@/components/providers/mount-client-wrapper";
 
 const font = Montserrat({ subsets: ["latin"], weight: "500" });
 
@@ -23,13 +22,12 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   manifest: "/manifest.json",
-  themeColor: [{ media: "(prefers-color-scheme: dark)", color: "black" }],
   keywords: [
     "Next.js",
     "Tailwind CSS",
     "NextAuth.js",
     "TypeScript",
-    "Prisma",
+    "Drizzle",
     "shadcn/ui",
     "nextui.org",
     "Server Components",
@@ -67,9 +65,12 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: siteConfig.name,
     description: siteConfig.description,
-    images: [`${siteConfig.url}/og.jpg`],
     creator: "@SukritSaha11",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: [{ media: "(prefers-color-scheme: dark)", color: "black" }],
 };
 
 export default function RootLayout({
@@ -78,12 +79,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body className={cn("bg-background antialiased", font.className)}>
         <Providers>
           <ThemeWrapper>
             <Toaster />
-            <MountClientWrapper>{children}</MountClientWrapper>
+            <div className="text-content">{children}</div>
           </ThemeWrapper>
           <ThemeSwitcher />
         </Providers>

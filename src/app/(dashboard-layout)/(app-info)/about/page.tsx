@@ -35,8 +35,7 @@ const About = () => {
             </div>
             <Divider className="my-4" />
             <p className="font-light">
-              Elevate your financial management with Balancewise. Our
-              user-friendly{" "}
+              Elevate your financial management with Limetta. Our user-friendly{" "}
               <Link
                 href="https://nextjs.org/"
                 target="_blank"

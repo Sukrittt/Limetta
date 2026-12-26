@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { Spinner } from "@nextui-org/spinner";
 
@@ -13,6 +13,28 @@ type LoadingState = "google" | "github";
 
 const AuthForm = () => {
   const [isLoading, setIsLoading] = useState<LoadingState | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    // NextAuth sends people back here with ?error= when sign-in fails.
+    const failed = new URLSearchParams(window.location.search).has("error");
+
+    fetch("/api/health", { signal: controller.signal })
+      .then((response) => {
+        if (response.status === 503) {
+          setProblem(
+            "Sign-in is temporarily unavailable because our database is offline. Please try again later."
+          );
+        } else if (failed) {
+          setProblem("We could not sign you in. Please try again.");
+        }
+      })
+      .catch(() => {});
+
+    return () => controller.abort();
+  }, []);
 
   const handleGoogleLogin = async () => {
     setIsLoading("google");
@@ -48,6 +70,14 @@ const AuthForm = () => {
 
   return (
     <div className="grid gap-y-4 tracking-tighter">
+      {problem && (
+        <p
+          role="alert"
+          className="rounded-lg border p-3 text-center text-sm text-warning-text"
+        >
+          {problem}
+        </p>
+      )}
       <Button
         onClick={handleGoogleLogin}
         className={cn(

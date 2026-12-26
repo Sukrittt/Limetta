@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { CurrencyType } from "@/types";
 import { Icons } from "@/components/icons";
 import ToolTip from "@/components/ui/tool-tip";
-import { serverClient } from "@/trpc/server-client";
+import { getCurrentUser, serverClient } from "@/trpc/server-client";
 import { DueCard } from "@/components/cards/due-card";
 import { Card, CardContent } from "@/components/ui/card";
 import { DuePayment } from "@/components/due/due-payment";
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 };
 
 const Dues = async () => {
-  const currentUser = await serverClient.user.getCurrentUser();
+  const currentUser = await getCurrentUser();
 
   if (!currentUser.monthlyIncome) redirect("/onboarding");
 

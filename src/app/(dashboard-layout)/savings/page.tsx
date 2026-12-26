@@ -8,7 +8,7 @@ import { CurrencyType } from "@/types";
 import { Icons } from "@/components/icons";
 import ToolTip from "@/components/ui/tool-tip";
 import { Transfer } from "@/components/transfer";
-import { serverClient } from "@/trpc/server-client";
+import { getCurrentUser, serverClient } from "@/trpc/server-client";
 import { Card, CardContent } from "@/components/ui/card";
 import SavingsCard from "@/components/cards/savings-card";
 
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 };
 
 const Savings = async () => {
-  const currentUser = await serverClient.user.getCurrentUser();
+  const currentUser = await getCurrentUser();
 
   if (!currentUser.monthlyIncome) redirect("/onboarding");
 

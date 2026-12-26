@@ -3,6 +3,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 
 import { ExpenseType } from "@/types";
+import { fromEntryDate } from "@/lib/utils";
 import { CurrencyType } from "@/types";
 import { Badge } from "@/components/ui/badge";
 import { EditExpense } from "@/components/expense/edit-expense";
@@ -21,7 +22,7 @@ export const ExpenseCard = ({
       <CardContent className="grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-7 items-center gap-y-2 px-4 sm:px-6 py-3">
         <div className="hidden lg:flex items-center col-span-2 lg:col-span-1">
           <span className="text-xs tracking-tighter">
-            {format(expense.createdAt, "dd MMM '·' h:mm a")}
+            {format(fromEntryDate(expense.createdAt), "dd MMM yyyy")}
           </span>
         </div>
         <span className="col-span-2 sm:col-span-3 break-words">
@@ -55,7 +56,7 @@ export const ExpenseCard = ({
           </Link>
         ) : (
           <div className="hidden lg:flex justify-around text-xs items-center">
-            <EditExpense expense={expense} />
+            <EditExpense expense={expense} currency={currency} />
             <DeleteExpense expenseId={expense.id} expenseType={expense.type} />
           </div>
         )}
@@ -72,14 +73,14 @@ export const ExpenseCard = ({
           </div>
         ) : (
           <div className="flex justify-around w-full text-xs items-center">
-            <EditExpense expense={expense} />
+            <EditExpense expense={expense} currency={currency} />
             <DeleteExpense expenseId={expense.id} expenseType={expense.type} />
           </div>
         )}
       </CardFooter>
       <Badge className="lg:hidden absolute -bottom-[22px] bg-secondary text-white rounded-t-none rounded-b-lg right-4">
         <span className="text-[10px] font-normal tracking-tighter">
-          {format(expense.createdAt, "dd MMM '·' h:mm a")}
+          {format(fromEntryDate(expense.createdAt), "dd MMM yyyy")}
         </span>
       </Badge>
     </Card>

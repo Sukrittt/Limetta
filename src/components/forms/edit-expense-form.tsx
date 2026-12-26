@@ -6,9 +6,9 @@ import { Spinner } from "@nextui-org/spinner";
 import { RadioGroup, Radio } from "@nextui-org/radio";
 import { ModalBody, ModalFooter } from "@nextui-org/modal";
 
-import { cn } from "@/lib/utils";
+import { cn, fromEntryDate, toEntryDate } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
-import { ExpenseType } from "@/types";
+import { CurrencyType, ExpenseType } from "@/types";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@nextui-org/button";
 import { Label } from "@/components/ui/label";
@@ -17,10 +17,12 @@ import { buttonVariants } from "@/components/ui/button";
 
 export const EditExpenseForm = ({
   expense,
+  currency,
   onClose,
   setDisabled,
 }: {
   expense: ExpenseType;
+  currency: CurrencyType;
   onClose: () => void;
   setDisabled: (disabled: boolean) => void;
 }) => {
@@ -29,7 +31,7 @@ export const EditExpenseForm = ({
   const [amount, setAmount] = useState(expense.amount.toLocaleString());
   const [description, setDescription] = useState(expense.description);
   const [entryDate, setEntryDate] = useState<Date | undefined>(
-    expense.createdAt
+    fromEntryDate(expense.createdAt)
   );
 
   const [expenseTypeSelected, setExpenseTypeSelected] = useState(expense.type);
@@ -48,6 +50,7 @@ export const EditExpenseForm = ({
       router.refresh();
     },
     onError: () => {
+      setDisabled(false);
       toast({
         title: "Something went wrong.",
         description: "Please try again.",
@@ -86,13 +89,12 @@ export const EditExpenseForm = ({
     setDisabled(true);
 
     editEntry.mutate({
-      bookId: expense.bookId,
       expenseId: expense.id,
       amount: parsedAmount,
       description,
       expenseType: expenseTypeSelected,
       initialExpenseType: expense.type,
-      entryDate,
+      entryDate: toEntryDate(entryDate),
     });
   };
 
@@ -134,7 +136,9 @@ export const EditExpenseForm = ({
               }
               startContent={
                 <div className="pointer-events-none flex items-center">
-                  <span className="text-default-400 text-small">₹</span>
+                  <span className="text-default-400 text-small">
+                    {currency}
+                  </span>
                 </div>
               }
             />

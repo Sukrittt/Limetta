@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { ScrollShadow } from "@nextui-org/scroll-shadow";
 
 import { env } from "@/env.mjs";
+import { fromEntryDate } from "@/lib/utils";
 import { Icons } from "@/components/icons";
-import { serverClient } from "@/trpc/server-client";
+import { getCurrentUser, serverClient } from "@/trpc/server-client";
 import {
   Card,
   CardContent,
@@ -30,7 +31,7 @@ export const metadata: Metadata = {
 };
 
 const Overview = async () => {
-  const currentUser = await serverClient.user.getCurrentUser();
+  const currentUser = await getCurrentUser();
 
   if (!currentUser.monthlyIncome) redirect("/onboarding");
 
@@ -44,7 +45,7 @@ const Overview = async () => {
             obj.needs.reduce((acc, need) => acc + parseFloat(need.amount), 0) +
             obj.wants.reduce((acc, want) => acc + parseFloat(want.amount), 0);
 
-          const month = new Date(obj.books[0].createdAt).toLocaleString(
+          const month = fromEntryDate(obj.books[0].createdAt).toLocaleString(
             "en-US",
             {
               month: "short",
@@ -85,7 +86,10 @@ const Overview = async () => {
 
           const totalExpenses = eachMonthTotalWants + eachMonthTotalNeeds;
 
-          const month = format(obj.books[0].createdAt, "MMMM yyyy");
+          const month = format(
+            fromEntryDate(obj.books[0].createdAt),
+            "MMMM yyyy"
+          );
 
           return {
             month,
@@ -179,7 +183,7 @@ const Overview = async () => {
             <CardTitle className="text-md">Total Monthly Expenses</CardTitle>
             <CardDescription>
               You have spent {currentUser.currency}
-              {totalSpent} till now.
+              {totalSpent.toLocaleString()} till now.
             </CardDescription>
           </CardHeader>
           <ScrollShadow className="h-[320px] w-full no-scrollbar pb-6">
@@ -199,7 +203,7 @@ const Overview = async () => {
                   >
                     <div className="flex items-center justify-between hover:bg-muted rounded-lg transtion-all p-3 cursor-pointer border">
                       <span className="text-sm">{expense.month}</span>
-                      <span className="font-mono">{`${currentUser.currency}${expense.total}`}</span>
+                      <span className="font-mono">{`${currentUser.currency}${expense.total.toLocaleString()}`}</span>
                     </div>
                   </MonthlyExpenseSheet>
                 ))

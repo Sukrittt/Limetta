@@ -28,7 +28,7 @@ export const DueDelete = ({
 
   const { isOpen, onOpen, onOpenChange, onClose } = useDisclosure();
 
-  const deleteEntry = trpc.dues.delete.deleteDueEntry.useMutation({
+  const deleteEntry = trpc.dues.deleteDueEntry.useMutation({
     onSuccess: () => {
       router.refresh();
       queryClient.resetQueries(["dues-entries"]);
@@ -100,8 +100,6 @@ export const DueDelete = ({
                   onClick={() =>
                     deleteEntry.mutate({
                       dueId: entryDetails.entryId,
-                      dueType: entryDetails.dueType,
-                      dueStatus: entryDetails.dueStatus,
                     })
                   }
                 >

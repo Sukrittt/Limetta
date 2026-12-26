@@ -9,7 +9,7 @@ import { useMutation } from "@tanstack/react-query";
 import { ScrollShadow } from "@nextui-org/scroll-shadow";
 
 import { Books, Needs, Wants } from "@/db/schema";
-import { cn, createDownloadUrl } from "@/lib/utils";
+import { cn, createDownloadUrl, fromEntryDate } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Sheet,
@@ -57,21 +57,21 @@ export const MonthlyExpenseSheet: FC<MonthlyExpenseSheetProps> = ({
   expenses.sort((a: any, b: any) => b.createdAt - a.createdAt);
 
   const needsTotal = expenses.reduce(
-    (acc, item) => (item.type === "need" ? acc + parseInt(item.amount) : acc),
+    (acc, item) => (item.type === "need" ? acc + parseFloat(item.amount) : acc),
     0
   );
   const wantsTotal = expenses.reduce(
-    (acc, item) => (item.type === "want" ? acc + parseInt(item.amount) : acc),
+    (acc, item) => (item.type === "want" ? acc + parseFloat(item.amount) : acc),
     0
   );
   const totalSaved =
-    parseInt(expenseData.books[0].monthIncome) - (needsTotal + wantsTotal);
+    parseFloat(expenseData.books[0].monthIncome) - (needsTotal + wantsTotal);
 
   const { mutate: downloadEntries, isLoading } = useMutation({
     mutationFn: async () => {
       const excelData: ExcelDataType = {
-        data: expenses.reverse().map((expense) => ({
-          date: format(expense.createdAt, "dd-MM-yyyy"),
+        data: [...expenses].reverse().map((expense) => ({
+          date: format(fromEntryDate(expense.createdAt), "dd-MM-yyyy"),
           details: expense.description,
           needs: expense.type === "need" ? expense.amount.toString() : "",
           wants: expense.type === "want" ? expense.amount.toString() : "",
@@ -80,7 +80,7 @@ export const MonthlyExpenseSheet: FC<MonthlyExpenseSheetProps> = ({
           needsTotal,
           wantsTotal,
           totalSaved,
-          monthIncome: parseInt(expenseData.books[0].monthIncome),
+          monthIncome: parseFloat(expenseData.books[0].monthIncome),
         },
       };
 
@@ -93,7 +93,7 @@ export const MonthlyExpenseSheet: FC<MonthlyExpenseSheetProps> = ({
       });
 
       const fileName = `${format(
-        expenseData.books[0].createdAt,
+        fromEntryDate(expenseData.books[0].createdAt),
         "MMMM yyyy"
       )}.xlsx`;
 
@@ -130,7 +130,7 @@ export const MonthlyExpenseSheet: FC<MonthlyExpenseSheetProps> = ({
                 You have exceeded your budget for this month by{" "}
                 <span className="font-semibold text-danger-text">
                   {currency}
-                  {Math.abs(totalSaved)}
+                  {Math.abs(totalSaved).toLocaleString()}
                 </span>{" "}
               </>
             ) : (
@@ -139,14 +139,14 @@ export const MonthlyExpenseSheet: FC<MonthlyExpenseSheetProps> = ({
                 {currentMonth === expenseData.month ? "is" : "was"}{" "}
                 <span className="font-semibold text-success-text">
                   {currency}
-                  {Math.max(totalSaved, 0)}
+                  {Math.max(totalSaved, 0).toLocaleString()}
                 </span>{" "}
               </>
             )}
             and you spent a total of{" "}
             <span className="font-semibold">
               {currency}
-              {expenseData.total}
+              {expenseData.total.toLocaleString()}
             </span>{" "}
             this month.
           </SheetDescription>

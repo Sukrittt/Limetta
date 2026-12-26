@@ -54,8 +54,8 @@ export const TransferForm = ({
     fromAccount === "investments"
       ? investmentsBalance
       : fromAccount === "savings"
-      ? savingsBalance
-      : miscellaneousBalance;
+        ? savingsBalance
+        : miscellaneousBalance;
 
   transferableAmount = transferableAmount > 0 ? transferableAmount : 0;
 
@@ -91,6 +91,7 @@ export const TransferForm = ({
       onClose();
     },
     onError: () => {
+      setDisabled(false);
       toast({
         title: "Error",
         description: "Something went wrong.",

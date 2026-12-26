@@ -7,7 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { ModalBody, ModalFooter } from "@nextui-org/modal";
 
-import { cn } from "@/lib/utils";
+import { cn, fromEntryDate, toEntryDate } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
 import { toast } from "@/hooks/use-toast";
 import { Label } from "@/components/ui/label";
@@ -33,7 +33,7 @@ export const MiscEditForm = ({
   const [description, setDescription] = useState(entryDetails.description);
   const [entryType, setEntryType] = useState(entryDetails.entryType);
   const [entryDate, setEntryDate] = useState<Date | undefined>(
-    new Date(entryDetails.createdAt)
+    fromEntryDate(entryDetails.createdAt)
   );
 
   const [inputValidationState, setInputValidationState] = useState<
@@ -53,6 +53,7 @@ export const MiscEditForm = ({
       onClose();
     },
     onError: () => {
+      setDisabled(false);
       toast({
         title: "Error",
         description: "Something went wrong.",
@@ -103,7 +104,7 @@ export const MiscEditForm = ({
       description,
       entryType,
       miscId: entryDetails.entryId,
-      entryDate,
+      entryDate: toEntryDate(entryDate),
     });
   };
 

@@ -20,10 +20,8 @@ import { buttonVariants } from "@/components/ui/button";
 
 export const InvestmentDeleteEntry = ({
   entryDetails,
-  tradeBooking,
 }: {
   entryDetails: EntryType;
-  tradeBooking: boolean;
 }) => {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -101,9 +99,7 @@ export const InvestmentDeleteEntry = ({
                   className={cn(buttonVariants({ size: "sm" }), "rounded-lg")}
                   onClick={() =>
                     deleteEntry.mutate({
-                      entryType: entryDetails.entryType,
                       investId: entryDetails.entryId,
-                      tradeBooking,
                     })
                   }
                 >

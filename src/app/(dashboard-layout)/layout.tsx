@@ -4,16 +4,15 @@ import { redirect } from "next/navigation";
 import { Shell } from "@/components/shell";
 import { getAuthSession } from "@/lib/auth";
 import { GoBack } from "@/components/go-back";
-import { serverClient } from "@/trpc/server-client";
+import { getCurrentUser } from "@/trpc/server-client";
 import { DashboardSidebar } from "@/components/layout/dashboard-sidebar";
 
 export const dynamic = "force-dynamic";
 
 export default async function Layout({ children }: { children: ReactNode }) {
-  const session = await getAuthSession();
-  const currentUser = await serverClient.user.getCurrentUser();
+  if (!(await getAuthSession())) redirect("/sign-in");
 
-  if (!session) redirect("/sign-in");
+  const currentUser = await getCurrentUser();
 
   if (!currentUser.monthlyIncome) redirect("/onboarding");
 

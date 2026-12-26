@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ModalBody, ModalFooter } from "@nextui-org/modal";
 import { Card as NextUICard, CardBody as NextUIBody } from "@nextui-org/card";
 
-import { cn } from "@/lib/utils";
+import { cn, fromEntryDate, toEntryDate } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
 import { toast } from "@/hooks/use-toast";
 import { Label } from "@/components/ui/label";
@@ -34,7 +34,7 @@ export const InvestBookEntryForm = ({
   const [amount, setAmount] = useState<string | null>(null);
   const [description, setDescription] = useState(entryDetails.description);
   const [entryDate, setEntryDate] = useState<Date | undefined>(
-    new Date(entryDetails.createdAt)
+    fromEntryDate(entryDetails.createdAt)
   );
   const [tradeStatus, setTradeStatus] = useState<"profit" | "loss">("profit");
 
@@ -64,6 +64,7 @@ export const InvestBookEntryForm = ({
       onClose();
     },
     onError: () => {
+      setDisabled(false);
       toast({
         title: "Error",
         description: "Something went wrong.",
@@ -115,7 +116,7 @@ export const InvestBookEntryForm = ({
       entryType: tradeStatus === "profit" ? "in" : "out",
       tradeBooking: true,
       investedAmount: parseFloat(investedAmount.replace(/,/g, "")),
-      entryDate,
+      entryDate: toEntryDate(entryDate),
     });
   };
 

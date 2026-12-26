@@ -1,7 +1,6 @@
 "use client";
 import { FC, useCallback, useEffect, useState } from "react";
 import { Input } from "@nextui-org/input";
-import { useRouter } from "next/navigation";
 import { Button } from "@nextui-org/button";
 import { Spinner } from "@nextui-org/spinner";
 import { RadioGroup, Radio } from "@nextui-org/radio";
@@ -48,7 +47,6 @@ export const IncomeCard: FC<IncomeCardProps> = ({
   href = "/dashboard",
   actionLabel,
 }) => {
-  const router = useRouter();
   const [monthlyIncome, setMonthlyIncome] = useState<string | undefined>(
     income?.toString() ?? undefined
   );
@@ -65,15 +63,15 @@ export const IncomeCard: FC<IncomeCardProps> = ({
   >("valid");
 
   const [needRatio, setNeedRatio] = useState(
-    ratioSelected === "default" ? "50" : initialNeedRatio?.toString() ?? ""
+    ratioSelected === "default" ? "50" : (initialNeedRatio?.toString() ?? "")
   );
   const [wantRatio, setWantRatio] = useState(
-    ratioSelected === "default" ? "30" : initialWantRatio?.toString() ?? ""
+    ratioSelected === "default" ? "30" : (initialWantRatio?.toString() ?? "")
   );
   const [investmentRatio, setInvestmentRatio] = useState(
     ratioSelected === "default"
       ? "20"
-      : initialInvestmentRatio?.toString() ?? ""
+      : (initialInvestmentRatio?.toString() ?? "")
   );
 
   const updateInputValidationState = useCallback(() => {
@@ -88,7 +86,9 @@ export const IncomeCard: FC<IncomeCardProps> = ({
 
   const updateUserIncome = trpc.user.updateMonthlyIncome.useMutation({
     onSuccess: () => {
-      router.push(href);
+      // A full load: the router may still hold the redirect that sent a new
+      // user here, and would send them straight back.
+      window.location.assign(href);
     },
     onError: () => {
       toast({

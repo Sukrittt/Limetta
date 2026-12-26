@@ -8,10 +8,16 @@ import {
 } from "@nextui-org/modal";
 import { Spinner } from "@nextui-org/spinner";
 
-import { ExpenseType } from "@/types";
+import { CurrencyType, ExpenseType } from "@/types";
 import { EditExpenseForm } from "@/components/forms/edit-expense-form";
 
-export const EditExpense = ({ expense }: { expense: ExpenseType }) => {
+export const EditExpense = ({
+  expense,
+  currency,
+}: {
+  expense: ExpenseType;
+  currency: CurrencyType;
+}) => {
   const [disabled, setDisabled] = useState(false);
   const { isOpen, onOpen, onOpenChange } = useDisclosure();
 
@@ -43,6 +49,7 @@ export const EditExpense = ({ expense }: { expense: ExpenseType }) => {
               </ModalHeader>
               <EditExpenseForm
                 expense={expense}
+                currency={currency}
                 onClose={onClose}
                 setDisabled={setDisabled}
               />

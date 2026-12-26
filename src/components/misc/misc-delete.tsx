@@ -99,7 +99,6 @@ export const MiscDeleteEntry = ({
                   className={cn(buttonVariants({ size: "sm" }), "rounded-lg")}
                   onClick={() =>
                     deleteEntry.mutate({
-                      entryType: entryDetails.entryType,
                       miscId: entryDetails.entryId,
                     })
                   }

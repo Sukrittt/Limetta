@@ -33,6 +33,7 @@ export const ReportIssueForm = ({
       });
     },
     onError: () => {
+      setDisabled(false);
       toast({
         title: "Something went wrong.",
         description: "Please try again.",

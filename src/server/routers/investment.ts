@@ -1,223 +1,196 @@
 import { z } from "zod";
-import { desc, eq } from "drizzle-orm";
-import { TRPCError } from "@trpc/server";
+import { and, desc, eq } from "drizzle-orm";
 
 import { db } from "@/db";
-import { userRouter } from "./user";
-import { getUpdatedBalance } from "@/lib/utils";
-import { investments, users } from "@/db/schema";
+import {
+  Tx,
+  adjustBalance,
+  amountSchema,
+  badRequest,
+  descriptionSchema,
+  idSchema,
+  notFound,
+  signOf,
+  withUserLock,
+} from "@/server/ledger";
+import { investments } from "@/db/schema";
 import { INFINITE_SCROLLING_PAGINATION_RESULTS } from "@/config";
 import { createTRPCRouter, privateProcedure } from "@/server/trpc";
 
+async function getOwnEntry(tx: Tx, userId: string, id: number) {
+  const [entry] = await tx
+    .select()
+    .from(investments)
+    .where(and(eq(investments.id, id), eq(investments.userId, userId)));
+
+  if (!entry) throw notFound();
+  if (entry.transferingTo || entry.transferingFrom) {
+    throw badRequest("Transfers cannot be changed from here.");
+  }
+
+  // Money put into an investment also counts towards "Total Invested". Booked
+  // profits, losses and returned capital only change the account balance.
+  const countsAsInvested = !entry.tradeBooks && entry.entryType === "out";
+
+  return { entry, countsAsInvested };
+}
+
 export const investmentRouter = createTRPCRouter({
-  getInvestmentEntries: privateProcedure.query(async ({ ctx }) => {
-    const investmentEntries = await db
+  getInvestmentEntries: privateProcedure.query(({ ctx }) =>
+    db
       .select()
       .from(investments)
       .where(eq(investments.userId, ctx.userId))
       .limit(INFINITE_SCROLLING_PAGINATION_RESULTS)
-      .orderBy(desc(investments.createdAt));
-
-    return investmentEntries;
-  }),
+      .orderBy(desc(investments.createdAt), desc(investments.id))
+  ),
   addInvestmentEntry: privateProcedure
     .input(
       z.object({
-        amount: z.number().positive(),
-        description: z.string().min(1).max(100),
+        amount: amountSchema,
+        description: descriptionSchema,
         entryType: z.enum(["in", "out"]),
         tradeBooking: z.boolean().optional().default(false),
-        investedAmount: z.number().optional().default(0),
+        investedAmount: z.number().min(0).max(1e12).optional().default(0),
         entryDate: z.date(),
       })
     )
-    .mutation(async ({ ctx, input }) => {
-      const caller = userRouter.createCaller(ctx);
-      const currentUser = await caller.getCurrentUser();
-
-      if (input.tradeBooking) {
-        await db.insert(investments).values({
-          userId: ctx.userId,
-          amount: input.investedAmount.toString(),
+    .mutation(({ ctx, input }) =>
+      withUserLock(ctx.userId, async (tx) => {
+        const { userId } = ctx;
+        const base = {
+          userId,
           entryName: input.description,
-          entryType: input.entryType,
           createdAt: input.entryDate,
-        });
+        };
 
-        if (input.entryType === "in") {
-          await db
-            .update(users)
-            .set({
-              investmentsBalance: (
-                parseFloat(currentUser.investmentsBalance) +
-                input.investedAmount +
-                input.amount
-              ).toString(),
-            })
-            .where(eq(users.id, ctx.userId));
-        } else {
-          await db
-            .update(users)
-            .set({
-              investmentsBalance: (
-                parseFloat(currentUser.investmentsBalance) +
-                input.investedAmount -
-                input.amount
-              ).toString(),
-            })
-            .where(eq(users.id, ctx.userId));
+        if (!input.tradeBooking) {
+          const left = await adjustBalance(
+            tx,
+            userId,
+            "investmentsBalance",
+            -1,
+            input.amount
+          );
+          if (left < 0) throw badRequest("Amount is greater than balance");
+
+          await adjustBalance(tx, userId, "totalInvested", 1, input.amount);
+          await tx.insert(investments).values({
+            ...base,
+            amount: input.amount.toString(),
+            entryType: "out",
+          });
+          return;
         }
-      } else {
-        if (input.amount > parseFloat(currentUser.investmentsBalance)) {
-          throw new TRPCError({
-            code: "UNPROCESSABLE_CONTENT",
-            message: "Amount is greater than balance",
+
+        // Booking a trade returns the invested capital, then adds the profit or
+        // takes off the loss.
+        if (input.investedAmount > 0) {
+          await adjustBalance(
+            tx,
+            userId,
+            "investmentsBalance",
+            1,
+            input.investedAmount
+          );
+          await tx.insert(investments).values({
+            ...base,
+            amount: input.investedAmount.toString(),
+            entryType: "in",
           });
         }
 
-        await db
-          .update(users)
-          .set({
-            investmentsBalance: (
-              parseFloat(currentUser.investmentsBalance) - input.amount
-            ).toString(),
-            totalInvested: currentUser.totalInvested + input.amount,
-          })
-          .where(eq(users.id, ctx.userId));
-      }
-
-      await db.insert(investments).values({
-        userId: ctx.userId,
-        amount: input.amount.toString(),
-        entryName: input.description,
-        entryType: input.entryType,
-        tradeBooks: input.tradeBooking,
-        createdAt: input.entryDate,
-      });
-    }),
+        await adjustBalance(
+          tx,
+          userId,
+          "investmentsBalance",
+          signOf(input.entryType),
+          input.amount
+        );
+        await tx.insert(investments).values({
+          ...base,
+          amount: input.amount.toString(),
+          entryType: input.entryType,
+          tradeBooks: true,
+        });
+      })
+    ),
   editInvestmentEntry: privateProcedure
     .input(
       z.object({
-        investId: z.number(),
-        amount: z.number().positive(),
-        description: z.string().min(1).max(100),
+        investId: idSchema,
+        amount: amountSchema,
+        description: descriptionSchema,
         entryType: z.enum(["in", "out"]),
-        tradeBooking: z.boolean(),
         entryDate: z.date(),
       })
     )
-    .mutation(async ({ ctx, input }) => {
-      const caller = userRouter.createCaller(ctx);
-      const currentUser = await caller.getCurrentUser();
-
-      const existingInvestmentEntry = await db
-        .select()
-        .from(investments)
-        .where(eq(investments.id, input.investId));
-
-      if (existingInvestmentEntry.length === 0)
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Entry not found",
-        });
-
-      const investmentEntry = existingInvestmentEntry[0]; // there should only be one entry with that id
-      let updatedBalance, updatedTotalInvestedBalance;
-
-      if (input.tradeBooking) {
-        updatedBalance = getUpdatedBalance(
-          parseFloat(currentUser.investmentsBalance),
-          parseFloat(investmentEntry.amount),
-          input.amount,
-          input.entryType,
-          investmentEntry.entryType
+    .mutation(({ ctx, input }) =>
+      withUserLock(ctx.userId, async (tx) => {
+        const { userId } = ctx;
+        const { entry, countsAsInvested } = await getOwnEntry(
+          tx,
+          userId,
+          input.investId
         );
-      } else {
-        updatedBalance =
-          parseFloat(currentUser.investmentsBalance) +
-          parseFloat(investmentEntry.amount) -
-          input.amount;
-        updatedTotalInvestedBalance =
-          parseFloat(currentUser.totalInvested) -
-          parseFloat(investmentEntry.amount) +
-          input.amount;
-      }
+        // Only a booked trade can switch between profit and loss.
+        const entryType = entry.tradeBooks ? input.entryType : entry.entryType;
 
-      const promises = [
-        db
-          .update(users)
-          .set({
-            investmentsBalance: updatedBalance.toString(),
-            totalInvested: updatedTotalInvestedBalance?.toString(),
-          })
-          .where(eq(users.id, ctx.userId)),
-        db
+        await adjustBalance(
+          tx,
+          userId,
+          "investmentsBalance",
+          entry.entryType === "in" ? -1 : 1,
+          entry.amount
+        );
+        const left = await adjustBalance(
+          tx,
+          userId,
+          "investmentsBalance",
+          signOf(entryType),
+          input.amount
+        );
+
+        if (countsAsInvested) {
+          if (left < 0) throw badRequest("Amount is greater than balance");
+
+          await adjustBalance(tx, userId, "totalInvested", -1, entry.amount);
+          await adjustBalance(tx, userId, "totalInvested", 1, input.amount);
+        }
+
+        await tx
           .update(investments)
           .set({
             amount: input.amount.toString(),
             entryName: input.description,
-            entryType: input.entryType,
+            entryType,
             createdAt: input.entryDate,
-            tradeBooks: input.tradeBooking,
           })
-          .where(eq(investments.id, input.investId)),
-      ];
-
-      await Promise.all(promises);
-    }),
-  deleteInvestmentEntry: privateProcedure
-    .input(
-      z.object({
-        tradeBooking: z.boolean(),
-        entryType: z.enum(["in", "out"]),
-        investId: z.number(),
+          .where(eq(investments.id, entry.id));
       })
-    )
-    .mutation(async ({ ctx, input }) => {
-      const caller = userRouter.createCaller(ctx);
-      const currentUser = await caller.getCurrentUser();
+    ),
+  deleteInvestmentEntry: privateProcedure
+    .input(z.object({ investId: idSchema }))
+    .mutation(({ ctx, input }) =>
+      withUserLock(ctx.userId, async (tx) => {
+        const { userId } = ctx;
+        const { entry, countsAsInvested } = await getOwnEntry(
+          tx,
+          userId,
+          input.investId
+        );
 
-      const existingInvestmentEntry = await db
-        .select()
-        .from(investments)
-        .where(eq(investments.id, input.investId));
-
-      if (existingInvestmentEntry.length === 0) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Entry not found",
-        });
-      }
-
-      let updatedBalance, updatedTotalInvestedBalance;
-
-      if (input.entryType === "in") {
-        updatedBalance =
-          parseFloat(currentUser.investmentsBalance) -
-          parseFloat(existingInvestmentEntry[0].amount);
-      } else {
-        updatedBalance =
-          parseFloat(currentUser.investmentsBalance) +
-          parseFloat(existingInvestmentEntry[0].amount);
-
-        if (!input.tradeBooking) {
-          updatedTotalInvestedBalance =
-            parseFloat(currentUser.totalInvested) -
-            parseFloat(existingInvestmentEntry[0].amount);
+        await adjustBalance(
+          tx,
+          userId,
+          "investmentsBalance",
+          entry.entryType === "in" ? -1 : 1,
+          entry.amount
+        );
+        if (countsAsInvested) {
+          await adjustBalance(tx, userId, "totalInvested", -1, entry.amount);
         }
-      }
-
-      const promises = [
-        db
-          .update(users)
-          .set({
-            investmentsBalance: updatedBalance.toString(),
-            totalInvested: updatedTotalInvestedBalance?.toString(),
-          })
-          .where(eq(users.id, ctx.userId)),
-        db.delete(investments).where(eq(investments.id, input.investId)),
-      ];
-
-      await Promise.all(promises);
-    }),
+        await tx.delete(investments).where(eq(investments.id, entry.id));
+      })
+    ),
 });

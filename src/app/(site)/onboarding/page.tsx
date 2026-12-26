@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { env } from "@/env.mjs";
-import { serverClient } from "@/trpc/server-client";
+import { getCurrentUser } from "@/trpc/server-client";
 import { IncomeCard } from "@/components/cards/income-card";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 const Onboarding = async () => {
-  const currentUser = await serverClient.user.getCurrentUser();
+  const currentUser = await getCurrentUser();
 
   if (currentUser.monthlyIncome) redirect("/dashboard");
 

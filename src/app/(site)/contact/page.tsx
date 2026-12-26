@@ -3,6 +3,7 @@ import { Metadata } from "next";
 import { Divider } from "@nextui-org/divider";
 
 import { env } from "@/env.mjs";
+import { Shell } from "@/components/shell";
 import { contact, siteConfig } from "@/config";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
 
 const Contact = () => {
   return (
+    <Shell>
     <Card>
       <CardContent className="grid items-center gap-8 pb-8 pt-6 md:py-6">
         <div>
@@ -32,7 +34,7 @@ const Contact = () => {
 
         <div>
           <h1 className="text-xl font-semibold tracking-tight">
-            Contact Information (WIP)
+            Contact Information
           </h1>
           <Divider className="my-2" />
           <ul className="space-y-2 mt-4">
@@ -52,6 +54,7 @@ const Contact = () => {
         </div>
       </CardContent>
     </Card>
+    </Shell>
   );
 };
 

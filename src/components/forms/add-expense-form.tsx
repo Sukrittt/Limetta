@@ -6,7 +6,7 @@ import { Spinner } from "@nextui-org/spinner";
 import { RadioGroup, Radio } from "@nextui-org/radio";
 import { ModalBody, ModalFooter } from "@nextui-org/modal";
 
-import { cn } from "@/lib/utils";
+import { cn, toEntryDate } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
 import { CurrencyType } from "@/types";
 import { toast } from "@/hooks/use-toast";
@@ -49,6 +49,7 @@ export const AddExpenseForm = ({
       });
     },
     onError: () => {
+      setDisabled(false);
       toast({
         title: "Something went wrong.",
         description: "Please try again.",
@@ -98,7 +99,7 @@ export const AddExpenseForm = ({
       amount: parsedAmount,
       description,
       expenseType: expenseTypeSelected,
-      entryDate,
+      entryDate: toEntryDate(entryDate),
     });
   };
 

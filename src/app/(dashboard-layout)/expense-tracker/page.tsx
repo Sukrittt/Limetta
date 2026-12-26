@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { CurrencyType } from "@/types";
 import { Icons } from "@/components/icons";
 import { getAuthSession } from "@/lib/auth";
-import { serverClient } from "@/trpc/server-client";
+import { getCurrentUser, serverClient } from "@/trpc/server-client";
 import { AddExpense } from "@/components/expense/add-expense";
 import { ExpenseCard } from "@/components/cards/expense-card";
 import { MobileSidebar } from "@/components/layout/mobile-sidebar";
@@ -26,9 +26,9 @@ export const metadata: Metadata = {
 
 const Dashboard = async () => {
   const session = await getAuthSession();
-  const currentUser = await serverClient.user.getCurrentUser();
+  const currentUser = await getCurrentUser();
 
-  if (!currentUser || !session) redirect("/sign-in");
+  if (!session) redirect("/sign-in");
 
   if (!currentUser.monthlyIncome) redirect("/onboarding");
 
@@ -46,7 +46,7 @@ const Dashboard = async () => {
       type: "want" as const,
     })),
   ];
-  expenses.sort((a: any, b: any) => b.createdAt - a.createdAt);
+  expenses.sort((a: any, b: any) => b.createdAt - a.createdAt || b.id - a.id);
 
   const currentDate = new Date();
   const currentMonth = currentDate.toLocaleString("en-US", { month: "long" });
@@ -122,7 +122,7 @@ const Dashboard = async () => {
             ) : (
               <div className="flex flex-col gap-y-2">
                 <div className="grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-7 px-4 sm:px-6 font-semibold">
-                  <span className="hidden lg:block">Date & Time</span>
+                  <span className="hidden lg:block">Date</span>
                   <span className="col-span-2 sm:col-span-3">Details</span>
                   <span className="text-center">Needs</span>
                   <span className="text-center">Wants</span>
@@ -131,7 +131,7 @@ const Dashboard = async () => {
                   <div className="flex flex-col gap-y-8 lg:gap-y-2">
                     {expenses.map((expense) => (
                       <ExpenseCard
-                        key={expense.createdAt.toString()}
+                        key={`${expense.type}-${expense.id}`}
                         expense={expense}
                         currency={currentUser.currency as CurrencyType}
                       />

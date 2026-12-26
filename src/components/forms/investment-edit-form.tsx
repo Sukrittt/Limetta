@@ -10,7 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ModalBody, ModalFooter } from "@nextui-org/modal";
 import { Card as NextUICard, CardBody as NextUIBody } from "@nextui-org/card";
 
-import { cn } from "@/lib/utils";
+import { cn, fromEntryDate, toEntryDate } from "@/lib/utils";
 import { EntryType } from "@/types";
 import { trpc } from "@/trpc/client";
 import { CurrencyType } from "@/types";
@@ -38,7 +38,7 @@ export const InvestmentEditEntryForm = ({
   const [description, setDescription] = useState(entryDetails.description);
   const [entryType, setEntryType] = useState(entryDetails.entryType);
   const [entryDate, setEntryDate] = useState<Date | undefined>(
-    new Date(entryDetails.createdAt)
+    fromEntryDate(entryDetails.createdAt)
   );
 
   const [tabSelected, setTabSelected] = useState<"default" | "custom">(
@@ -65,6 +65,7 @@ export const InvestmentEditEntryForm = ({
         setDisabled(false);
       },
       onError: () => {
+        setDisabled(false);
         toast({
           title: "Error",
           description: "Something went wrong.",
@@ -101,9 +102,13 @@ export const InvestmentEditEntryForm = ({
     const parsedAmount = parseFloat(amount.replace(/,/g, ""));
 
     const updatedInvestBalance =
-      entryDetails.initialBalance || 0 + parseFloat(entryDetails.amount);
+      (entryDetails.initialBalance ?? 0) + parseFloat(entryDetails.amount);
 
-    if (!tradeBooking && parsedAmount > updatedInvestBalance) {
+    if (
+      !tradeBooking &&
+      entryType === "out" &&
+      parsedAmount > updatedInvestBalance
+    ) {
       return toast({
         title: "Insufficient balance",
         description: "You don't have enough balance to make this investment.",
@@ -124,10 +129,9 @@ export const InvestmentEditEntryForm = ({
     updateInvestmentEntry.mutate({
       description,
       entryType,
-      tradeBooking,
       amount: parsedAmount,
       investId: entryDetails.entryId,
-      entryDate,
+      entryDate: toEntryDate(entryDate),
     });
   };
 

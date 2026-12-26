@@ -13,7 +13,12 @@ import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/date-picker";
 import { buttonVariants } from "@/components/ui/button";
 import { CurrencyType, ExtendedEntryType } from "@/types";
-import { cn, getMaxSpendLimitForSavingAmount } from "@/lib/utils";
+import {
+  cn,
+  fromEntryDate,
+  toEntryDate,
+  getMaxSpendLimitForSavingAmount,
+} from "@/lib/utils";
 
 export const DueEditForm = ({
   onClose,
@@ -34,14 +39,14 @@ export const DueEditForm = ({
   const [amount, setAmount] = useState(entry.amount.toLocaleString());
   const [description, setDescription] = useState(entry.description);
   const [dueDate, setDueDate] = useState<Date | undefined>(
-    new Date(entry.dueDate)
+    fromEntryDate(entry.dueDate)
   );
   const [dueType, setDueType] = useState(entry.dueType);
   const [inputValidationState, setInputValidationState] = useState<
     "valid" | "invalid"
   >("valid");
 
-  const editDueEntry = trpc.dues.edit.editDueEntry.useMutation({
+  const editDueEntry = trpc.dues.editDueEntry.useMutation({
     onSuccess: () => {
       router.refresh();
       queryClient.resetQueries(["dues-entries"]);
@@ -54,6 +59,7 @@ export const DueEditForm = ({
       onClose();
     },
     onError: () => {
+      setDisabled(false);
       toast({
         title: "Error",
         description: "Something went wrong.",
@@ -75,14 +81,6 @@ export const DueEditForm = ({
       return toast({
         title: "Due date is required",
         description: "Please select a due date for the payment.",
-        variant: "destructive",
-      });
-    }
-
-    if (dueDate <= new Date()) {
-      return toast({
-        title: "Due date has passed",
-        description: "Please select a valid due date for the payment.",
         variant: "destructive",
       });
     }
@@ -130,8 +128,7 @@ export const DueEditForm = ({
       dueId: entry.entryId,
       amount: parsedAmount,
       description,
-      dueDate: new Date(dueDate),
-      dueStatus: entry.dueStatus,
+      dueDate: toEntryDate(dueDate),
       dueType,
     });
   };

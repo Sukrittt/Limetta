@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useEffect, useRef, useState } from "react";
+import { FC, useEffect, useState } from "react";
 import axios from "axios";
 import Link from "next/link";
 import { format } from "date-fns";
@@ -10,7 +10,7 @@ import { useIntersection } from "@mantine/hooks";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ScrollShadow } from "@nextui-org/scroll-shadow";
 
-import { cn } from "@/lib/utils";
+import { cn, fromEntryDate } from "@/lib/utils";
 import { Dues } from "@/db/schema";
 import { CurrencyType } from "@/types";
 import { Icons } from "@/components/icons";
@@ -33,13 +33,12 @@ export const DueCard: FC<DueCardProps> = ({
   savingBalance,
   currency,
 }) => {
-  const lastEntryRef = useRef<HTMLElement>(null);
   const [dueEntries, setDueEntries] = useState(initialDues);
 
   const [noNewData, setNoNewData] = useState(false);
 
   const { ref, entry } = useIntersection({
-    root: lastEntryRef.current,
+    root: null,
     threshold: 1,
   });
 
@@ -95,7 +94,7 @@ export const DueCard: FC<DueCardProps> = ({
   return (
     <div className="flex flex-col gap-y-2 text-sm">
       <div className="grid grid-cols-5 lg:grid-cols-9 px-4 sm:px-6 font-semibold">
-        <span className="hidden lg:block">Date & Time</span>
+        <span className="hidden lg:block">Date</span>
         <span className="col-span-4 lg:col-span-2">Details</span>
         <span className="text-center">Amount</span>
         <span className="hidden lg:block text-center">Type</span>
@@ -169,7 +168,7 @@ const DueEntryItem: FC<DueEntryProps> = ({
       <CardContent className="grid grid-cols-5 lg:grid-cols-9 items-center px-4 sm:px-6 py-3">
         <div className="hidden lg:flex items-center">
           <span className="text-xs tracking-tighter">
-            {format(new Date(entry.createdAt), "dd MMM '·' h:mm a")}
+            {format(fromEntryDate(entry.createdAt), "dd MMM yyyy")}
           </span>
         </div>
         <span className="col-span-4 lg:col-span-2 break-words">
@@ -178,7 +177,7 @@ const DueEntryItem: FC<DueEntryProps> = ({
 
         <span className="text-center">
           {currency}
-          {entry.amount.toLocaleString()}
+          {parseFloat(entry.amount).toLocaleString()}
         </span>
         <div className="hidden lg:flex items-center justify-center">
           <span
@@ -224,10 +223,10 @@ const DueEntryItem: FC<DueEntryProps> = ({
         </div>
         <div className="hidden lg:flex items-center justify-center">
           <span className="text-center text-xs">
-            {format(new Date(entry.dueDate), "dd MMM, yy")}
+            {format(fromEntryDate(entry.dueDate), "dd MMM, yy")}
           </span>
           {entry.dueStatus === "pending" &&
-            new Date(entry.dueDate) <= new Date() && (
+            fromEntryDate(entry.dueDate) <= new Date() && (
               <ToolTip text="Due date passed">
                 <span className="ml-1 text-danger-text">!</span>
               </ToolTip>
@@ -259,10 +258,10 @@ const DueEntryItem: FC<DueEntryProps> = ({
         <div className="flex items-center">
           <span className="text-center text-xs">
             <span className="text-muted-foreground">Due by:</span>{" "}
-            {format(new Date(entry.dueDate), "dd MMM, yy")}
+            {format(fromEntryDate(entry.dueDate), "dd MMM, yy")}
           </span>
           {entry.dueStatus === "pending" &&
-            new Date(entry.dueDate) <= new Date() && (
+            fromEntryDate(entry.dueDate) <= new Date() && (
               <ToolTip text="Due date passed" disableForMobile={false}>
                 <span className="ml-1 text-danger-text">!</span>
               </ToolTip>

@@ -1,4 +1,4 @@
-# [Limetta](https://limetta.in)
+# [Limetta](https://limetta-theta.vercel.app)
 
  <p>
 
@@ -35,7 +35,7 @@ Elevate your financial management with Limetta. Our user-friendly Next.js app si
 - Authentication with **NextAuth.js**
 - End-to-end typesafe APIs with **tRPC**
 - ORM using **Drizzle ORM**
-- Database on **Supabase**
+- Database on **Supabase** (or any Postgres)
 - Validation with **Zod**
 - Responsive design with **Tailwind CSS**
 
@@ -53,24 +53,36 @@ https://github.com/Sukrittt/Limetta.git
 pnpm install
 ```
 
-3. Copy the `.env.example` to `.env` and update the variables.
+3. Copy the `.env.example` to `.env` and update the variables. `DATABASE_URL` can be any Postgres database.
 
 ```bash
 cp .env.example .env
 ```
 
-4. Start the development server
+4. Create the tables. This works on a new, empty database and is safe to run again.
+
+```bash
+pnpm db:migrate
+```
+
+5. Start the development server
 
 ```bash
 pnpm dev
 ```
 
-5. Push the database schema
+## Tests
+
+The tests run the whole API against a real Postgres. They empty the tables, so use a separate local database.
 
 ```bash
-pnpm db:push
+TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/limetta_test pnpm test
 ```
+
+After changing `src/db/schema.ts`, run `pnpm db:generate` and commit the new migration.
 
 ## How do I deploy this?
 
 Follow the deployment guides for [Vercel](https://create.t3.gg/en/deployment/vercel), [Netlify](https://create.t3.gg/en/deployment/netlify) and [Docker](https://create.t3.gg/en/deployment/docker) for more information.
+
+On Vercel, also set `CRON_SECRET` (16 characters or more). The monthly job in `vercel.json`, which moves last month's leftover income to savings, refuses to run without it. The `regions` value in `vercel.json` should be the region closest to your database.

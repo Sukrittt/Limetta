@@ -4,11 +4,11 @@ import axios from "axios";
 import { format } from "date-fns";
 import Balancer from "react-wrap-balancer";
 import { useIntersection } from "@mantine/hooks";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ScrollShadow } from "@nextui-org/scroll-shadow";
 
-import { cn } from "@/lib/utils";
+import { cn, fromEntryDate } from "@/lib/utils";
 import { Savings } from "@/db/schema";
 import { CurrencyType } from "@/types";
 import { Badge } from "@/components/ui/badge";
@@ -23,13 +23,12 @@ const SavingsCard = ({
   initialSavingsEntries: Savings[];
   currency: CurrencyType;
 }) => {
-  const lastEntryRef = useRef<HTMLElement>(null);
   const [savingsEntries, setSavingsEntries] = useState(initialSavingsEntries);
 
   const [noNewData, setNoNewData] = useState(false);
 
   const { ref, entry } = useIntersection({
-    root: lastEntryRef.current,
+    root: null,
     threshold: 1,
   });
 
@@ -88,7 +87,7 @@ const SavingsCard = ({
   return (
     <div className="flex flex-col gap-y-2 text-sm">
       <div className="grid grid-cols-7 px-4 sm:px-6 font-semibold">
-        <span className="hidden lg:block">Date & Time</span>
+        <span className="hidden lg:block">Date</span>
         <span className="col-span-5 lg:col-span-3">Details</span>
         <span className="text-center col-span-2">Amount</span>
       </div>
@@ -138,7 +137,7 @@ const SavingsEntryItem = ({
       <CardContent className="grid grid-cols-7 px-4 sm:px-6 py-3">
         <div className="hidden lg:block items-center">
           <span className="text-xs tracking-tighter">
-            {format(new Date(entry.createdAt), "dd MMM '·' h:mm a")}
+            {format(fromEntryDate(entry.createdAt), "dd MMM yyyy")}
           </span>
         </div>
         <span className="col-span-5 lg:col-span-3 break-words">
@@ -167,7 +166,7 @@ const SavingsEntryItem = ({
         >
           {entry.entryType === "in" ? "+" : "-"}
           {currency}
-          {entry.amount.toLocaleString()}
+          {parseFloat(entry.amount).toLocaleString()}
         </span>
         {entry.dueType && (
           <Link
@@ -208,7 +207,7 @@ const SavingsEntryItem = ({
       </CardFooter>
       <Badge className="lg:hidden absolute -bottom-[22px] bg-secondary text-white rounded-t-none rounded-b-lg right-3">
         <span className="text-[10px] font-normal tracking-tighter">
-          {format(new Date(entry.createdAt), "dd MMM '·' h:mm a")}
+          {format(fromEntryDate(entry.createdAt), "dd MMM yyyy")}
         </span>
       </Badge>
     </Card>

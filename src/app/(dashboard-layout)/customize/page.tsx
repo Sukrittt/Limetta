@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 import { env } from "@/env.mjs";
 import { CurrencyType } from "@/types";
-import { serverClient } from "@/trpc/server-client";
+import { getCurrentUser } from "@/trpc/server-client";
 import { IncomeCard } from "@/components/cards/income-card";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 const Customize = async () => {
-  const currentUser = await serverClient.user.getCurrentUser();
+  const currentUser = await getCurrentUser();
 
   if (!currentUser) redirect("/sign-in");
 

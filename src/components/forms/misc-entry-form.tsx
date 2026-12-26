@@ -7,7 +7,7 @@ import { Spinner } from "@nextui-org/spinner";
 import { useQueryClient } from "@tanstack/react-query";
 import { ModalBody, ModalFooter } from "@nextui-org/modal";
 
-import { cn } from "@/lib/utils";
+import { cn, toEntryDate } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
 import { CurrencyType } from "@/types";
 import { toast } from "@/hooks/use-toast";
@@ -50,6 +50,7 @@ export const MiscEntryForm = ({
       onClose();
     },
     onError: () => {
+      setDisabled(false);
       toast({
         title: "Error",
         description: "Something went wrong.",
@@ -99,7 +100,7 @@ export const MiscEntryForm = ({
       amount: parsedAmount,
       description,
       entryType,
-      entryDate,
+      entryDate: toEntryDate(entryDate),
     });
   };
 

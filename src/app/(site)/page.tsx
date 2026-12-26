@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Button } from "@nextui-org/button";
 import { Balancer } from "react-wrap-balancer";
 
 import { cn } from "@/lib/utils";
@@ -31,14 +30,12 @@ export default function Home() {
           Take control of your finances with our intuitive budgeting and expense
           tracking app. Achieve your financial goals, one step at a time.
         </Balancer>
-        <Button
-          color="primary"
-          className={cn(buttonVariants(), "rounded-full text-md lg:h-11")}
-          as={Link}
+        <Link
           href="/sign-in"
+          className={cn(buttonVariants(), "rounded-full text-md lg:h-11")}
         >
           Get Started
-        </Button>
+        </Link>
       </section>
       <div className="flex flex-col items-center justify-center py-12 gap-y-4">
         <h3 className="text-4xl text-center font-extrabold tracking-tighter">

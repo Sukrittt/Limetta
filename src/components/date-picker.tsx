@@ -48,9 +48,9 @@ export function DatePicker({ setValue, value, disabled }: DatePickerProps) {
         <Calendar
           mode="single"
           today={value || new Date()}
-          selected={date}
+          selected={date ?? value}
           onSelect={setDate}
-          initialFocus
+          autoFocus
           disabled={disabled}
         />
       </PopoverContent>

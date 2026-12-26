@@ -8,7 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ModalBody, ModalFooter } from "@nextui-org/modal";
 import { Card as NextUICard, CardBody as NextUIBody } from "@nextui-org/card";
 
-import { cn } from "@/lib/utils";
+import { cn, toEntryDate } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
 import { CurrencyType } from "@/types";
 import { toast } from "@/hooks/use-toast";
@@ -57,6 +57,7 @@ export const InvestAddEntryForm = ({
       onClose();
     },
     onError: () => {
+      setDisabled(false);
       toast({
         title: "Error",
         description: "Something went wrong.",
@@ -114,7 +115,7 @@ export const InvestAddEntryForm = ({
       amount: parsedAmount,
       description,
       entryType: "out",
-      entryDate,
+      entryDate: toEntryDate(entryDate),
     });
   };
 

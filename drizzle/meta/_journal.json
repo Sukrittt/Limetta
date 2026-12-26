@@ -8,6 +8,13 @@
       "when": 1715878390537,
       "tag": "0000_small_fantastic_four",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798288657095,
+      "tag": "0001_schema_fixes",
+      "breakpoints": true
     }
   ]
 }

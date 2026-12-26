@@ -8,10 +8,11 @@ import {
   boolean,
   pgTable,
   numeric,
+  index,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
-import type { AdapterAccount } from "@auth/core/adapters";
+import type { AdapterAccount } from "next-auth/adapters";
 
 export const accounts = pgTable(
   "account",
@@ -22,16 +23,19 @@ export const accounts = pgTable(
       .notNull(),
     provider: varchar("provider", { length: 255 }).notNull(),
     providerAccountId: varchar("providerAccountId", { length: 255 }).notNull(),
-    refresh_token: varchar("refresh_token", { length: 255 }),
-    access_token: varchar("access_token", { length: 255 }),
+    refresh_token: text("refresh_token"),
+    access_token: text("access_token"),
     expires_at: integer("expires_at"),
     token_type: varchar("token_type", { length: 255 }),
-    scope: varchar("scope", { length: 255 }),
+    scope: text("scope"),
     id_token: text("id_token"),
-    session_state: varchar("session_state", { length: 255 }),
+    session_state: text("session_state"),
   },
   (account) => ({
-    compoundKey: primaryKey(account.provider, account.providerAccountId),
+    compoundKey: primaryKey({
+      name: "account_provider_provideraccountid",
+      columns: [account.provider, account.providerAccountId],
+    }),
   })
 );
 
@@ -49,7 +53,10 @@ export const verificationTokens = pgTable(
     expires: date("expires", { mode: "date" }).notNull(),
   },
   (vt) => ({
-    compoundKey: primaryKey(vt.identifier, vt.token),
+    compoundKey: primaryKey({
+      name: "verificationtoken_identifier_token",
+      columns: [vt.identifier, vt.token],
+    }),
   })
 );
 
@@ -60,7 +67,7 @@ export const users = pgTable("user", {
   emailVerified: date("emailVerified", {
     mode: "date",
   }).defaultNow(),
-  image: varchar("image", { length: 255 }),
+  image: text("image"),
 
   monthlyIncome: numeric("monthlyIncome"),
   needsPercentage: numeric("needsPercentage")
@@ -103,16 +110,20 @@ export const sessionRelations = relations(users, ({ one }) => ({
 export type User = typeof users.$inferSelect;
 
 // Books
-export const books = pgTable("books", {
-  id: serial("id").primaryKey(),
-  userId: varchar("userId", { length: 255 }).notNull(),
-  monthIncome: numeric("monthIncome").notNull(),
-  totalSpendings: numeric("totalSpendings").notNull().default("0"),
-  createdAt: date("createdAt", { mode: "date" }).notNull().defaultNow(),
-  needsPercentage: numeric("needsPercentage").notNull(),
-  wantsPercentage: numeric("wantsPercentage").notNull(),
-  investmentsPercentage: numeric("investmentsPercentage").notNull(),
-});
+export const books = pgTable(
+  "books",
+  {
+    id: serial("id").primaryKey(),
+    userId: varchar("userId", { length: 255 }).notNull(),
+    monthIncome: numeric("monthIncome").notNull(),
+    totalSpendings: numeric("totalSpendings").notNull().default("0"),
+    createdAt: date("createdAt", { mode: "date" }).notNull().defaultNow(),
+    needsPercentage: numeric("needsPercentage").notNull(),
+    wantsPercentage: numeric("wantsPercentage").notNull(),
+    investmentsPercentage: numeric("investmentsPercentage").notNull(),
+  },
+  (table) => [index("books_userId_idx").on(table.userId)]
+);
 
 export type Books = typeof books.$inferSelect;
 
@@ -128,18 +139,22 @@ export const UserBooksRelations = relations(users, ({ many }) => ({
 }));
 
 // Needs
-export const needs = pgTable("needs", {
-  id: serial("id").primaryKey(),
-  amount: numeric("amount").notNull(),
-  description: varchar("description", { length: 100 }).notNull(),
-  userId: varchar("userId", { length: 255 }).notNull(),
-  bookId: integer("bookId").notNull(),
-  dueType: varchar("dueType", {
-    length: 100,
-    enum: ["payable"],
-  }),
-  createdAt: date("createdAt", { mode: "date" }).notNull().defaultNow(),
-});
+export const needs = pgTable(
+  "needs",
+  {
+    id: serial("id").primaryKey(),
+    amount: numeric("amount").notNull(),
+    description: varchar("description", { length: 100 }).notNull(),
+    userId: varchar("userId", { length: 255 }).notNull(),
+    bookId: integer("bookId").notNull(),
+    dueType: varchar("dueType", {
+      length: 100,
+      enum: ["payable"],
+    }),
+    createdAt: date("createdAt", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [index("needs_bookId_idx").on(table.bookId)]
+);
 
 export type Needs = typeof needs.$inferSelect;
 
@@ -162,18 +177,22 @@ export const bookNeedsRelations = relations(books, ({ many }) => ({
 }));
 
 // Wants
-export const wants = pgTable("wants", {
-  id: serial("id").primaryKey(),
-  amount: numeric("amount").notNull(),
-  description: varchar("description", { length: 100 }).notNull(),
-  userId: varchar("userId", { length: 255 }).notNull(),
-  bookId: integer("bookId").notNull(),
-  dueType: varchar("dueType", {
-    length: 100,
-    enum: ["payable"],
-  }),
-  createdAt: date("createdAt", { mode: "date" }).notNull().defaultNow(),
-});
+export const wants = pgTable(
+  "wants",
+  {
+    id: serial("id").primaryKey(),
+    amount: numeric("amount").notNull(),
+    description: varchar("description", { length: 100 }).notNull(),
+    userId: varchar("userId", { length: 255 }).notNull(),
+    bookId: integer("bookId").notNull(),
+    dueType: varchar("dueType", {
+      length: 100,
+      enum: ["payable"],
+    }),
+    createdAt: date("createdAt", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [index("wants_bookId_idx").on(table.bookId)]
+);
 
 export type Wants = typeof wants.$inferSelect;
 
@@ -196,29 +215,33 @@ export const bookWantsRelations = relations(books, ({ many }) => ({
 }));
 
 // Savings Account
-export const savings = pgTable("savings", {
-  id: serial("id").primaryKey(),
-  entryName: varchar("entryName", { length: 100 }).notNull(),
-  entryType: varchar("entryType", {
-    length: 100,
-    enum: ["in", "out"],
-  }).notNull(),
-  amount: numeric("amount").notNull(),
-  dueType: varchar("dueType", {
-    length: 100,
-    enum: ["payable", "receivable"],
-  }),
-  transferingTo: varchar("transferingTo", {
-    length: 100,
-    enum: ["investments", "miscellaneous"],
-  }),
-  transferingFrom: varchar("transferingFrom", {
-    length: 100,
-    enum: ["investments", "miscellaneous"],
-  }),
-  userId: varchar("userId", { length: 255 }).notNull(),
-  createdAt: date("createdAt", { mode: "date" }).notNull().defaultNow(),
-});
+export const savings = pgTable(
+  "savings",
+  {
+    id: serial("id").primaryKey(),
+    entryName: varchar("entryName", { length: 100 }).notNull(),
+    entryType: varchar("entryType", {
+      length: 100,
+      enum: ["in", "out"],
+    }).notNull(),
+    amount: numeric("amount").notNull(),
+    dueType: varchar("dueType", {
+      length: 100,
+      enum: ["payable", "receivable"],
+    }),
+    transferingTo: varchar("transferingTo", {
+      length: 100,
+      enum: ["investments", "miscellaneous"],
+    }),
+    transferingFrom: varchar("transferingFrom", {
+      length: 100,
+      enum: ["investments", "miscellaneous"],
+    }),
+    userId: varchar("userId", { length: 255 }).notNull(),
+    createdAt: date("createdAt", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [index("savings_userId_idx").on(table.userId)]
+);
 
 export type Savings = typeof savings.$inferSelect;
 
@@ -234,26 +257,30 @@ export const UserSavingsRelations = relations(users, ({ many }) => ({
 }));
 
 // Investments Account
-export const investments = pgTable("investments", {
-  id: serial("id").primaryKey(),
-  entryName: varchar("entryName", { length: 100 }).notNull(),
-  tradeBooks: boolean("tradeBooks").notNull().default(false), // true if the entry is a trade booking (profit/loss entry)
-  entryType: varchar("entryType", {
-    length: 100,
-    enum: ["in", "out"],
-  }).notNull(),
-  amount: numeric("amount").notNull(),
-  transferingTo: varchar("transferingTo", {
-    length: 100,
-    enum: ["savings", "miscellaneous"],
-  }),
-  transferingFrom: varchar("transferingFrom", {
-    length: 100,
-    enum: ["savings", "miscellaneous"],
-  }),
-  userId: varchar("userId", { length: 255 }).notNull(),
-  createdAt: date("createdAt", { mode: "date" }).notNull().defaultNow(),
-});
+export const investments = pgTable(
+  "investments",
+  {
+    id: serial("id").primaryKey(),
+    entryName: varchar("entryName", { length: 100 }).notNull(),
+    tradeBooks: boolean("tradeBooks").notNull().default(false), // true if the entry is a trade booking (profit/loss entry)
+    entryType: varchar("entryType", {
+      length: 100,
+      enum: ["in", "out"],
+    }).notNull(),
+    amount: numeric("amount").notNull(),
+    transferingTo: varchar("transferingTo", {
+      length: 100,
+      enum: ["savings", "miscellaneous"],
+    }),
+    transferingFrom: varchar("transferingFrom", {
+      length: 100,
+      enum: ["savings", "miscellaneous"],
+    }),
+    userId: varchar("userId", { length: 255 }).notNull(),
+    createdAt: date("createdAt", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [index("investments_userId_idx").on(table.userId)]
+);
 
 export type Investments = typeof investments.$inferSelect;
 
@@ -269,29 +296,33 @@ export const UserInvestmentsRelations = relations(users, ({ many }) => ({
 }));
 
 // Miscellaneous Account
-export const miscellaneous = pgTable("miscellaneous", {
-  id: serial("id").primaryKey(),
-  entryName: varchar("entryName", { length: 100 }).notNull(),
-  entryType: varchar("entryType", {
-    length: 100,
-    enum: ["in", "out"],
-  }).notNull(),
-  amount: numeric("amount").notNull(),
-  transferingTo: varchar("transferingTo", {
-    length: 100,
-    enum: ["investments", "savings"],
-  }),
-  transferingFrom: varchar("transferingFrom", {
-    length: 100,
-    enum: ["investments", "savings"],
-  }),
-  dueType: varchar("dueType", {
-    length: 100,
-    enum: ["payable", "receivable"],
-  }),
-  userId: varchar("userId", { length: 255 }).notNull(),
-  createdAt: date("createdAt", { mode: "date" }).notNull().defaultNow(),
-});
+export const miscellaneous = pgTable(
+  "miscellaneous",
+  {
+    id: serial("id").primaryKey(),
+    entryName: varchar("entryName", { length: 100 }).notNull(),
+    entryType: varchar("entryType", {
+      length: 100,
+      enum: ["in", "out"],
+    }).notNull(),
+    amount: numeric("amount").notNull(),
+    transferingTo: varchar("transferingTo", {
+      length: 100,
+      enum: ["investments", "savings"],
+    }),
+    transferingFrom: varchar("transferingFrom", {
+      length: 100,
+      enum: ["investments", "savings"],
+    }),
+    dueType: varchar("dueType", {
+      length: 100,
+      enum: ["payable", "receivable"],
+    }),
+    userId: varchar("userId", { length: 255 }).notNull(),
+    createdAt: date("createdAt", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [index("miscellaneous_userId_idx").on(table.userId)]
+);
 
 export type Miscellaneous = typeof miscellaneous.$inferSelect;
 
@@ -307,31 +338,35 @@ export const UserMiscellaneousRelations = relations(users, ({ many }) => ({
 }));
 
 // Dues
-export const dues = pgTable("dues", {
-  id: serial("id").primaryKey(),
-  entryName: varchar("entryName", { length: 100 }).notNull(),
-  dueStatus: varchar("entryType", {
-    length: 100,
-    enum: ["pending", "paid"],
-  })
-    .notNull()
-    .default("pending"),
-  dueType: varchar("dueType", {
-    length: 100,
-    enum: ["payable", "receivable"],
-  }).notNull(),
-  amount: numeric("amount").notNull(),
-  userId: varchar("userId", { length: 255 }).notNull(),
-  dueDate: date("dueDate", { mode: "date" }).notNull(),
+export const dues = pgTable(
+  "dues",
+  {
+    id: serial("id").primaryKey(),
+    entryName: varchar("entryName", { length: 100 }).notNull(),
+    dueStatus: varchar("entryType", {
+      length: 100,
+      enum: ["pending", "paid"],
+    })
+      .notNull()
+      .default("pending"),
+    dueType: varchar("dueType", {
+      length: 100,
+      enum: ["payable", "receivable"],
+    }).notNull(),
+    amount: numeric("amount").notNull(),
+    userId: varchar("userId", { length: 255 }).notNull(),
+    dueDate: date("dueDate", { mode: "date" }).notNull(),
 
-  transferAccountType: varchar("transferAccountType", {
-    length: 100,
-    enum: ["want", "need", "savings", "miscellaneous"],
-  }),
-  transferAccountId: integer("transferAccountId"), // will contain id of the account depending on the 'transferAccountType'
+    transferAccountType: varchar("transferAccountType", {
+      length: 100,
+      enum: ["want", "need", "savings", "miscellaneous"],
+    }),
+    transferAccountId: integer("transferAccountId"), // will contain id of the account depending on the 'transferAccountType'
 
-  createdAt: date("createdAt", { mode: "date" }).notNull().defaultNow(),
-});
+    createdAt: date("createdAt", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [index("dues_userId_idx").on(table.userId)]
+);
 
 export type Dues = typeof dues.$inferSelect;
 
@@ -354,7 +389,7 @@ export const reports = pgTable("reports", {
   createdAt: date("createdAt", { mode: "date" }).notNull().defaultNow(),
 });
 
-export type Reports = typeof dues.$inferSelect;
+export type Reports = typeof reports.$inferSelect;
 
 export const reportRelation = relations(reports, ({ one }) => ({
   author: one(users, {
